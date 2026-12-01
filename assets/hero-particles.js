@@ -49,12 +49,13 @@ function loadImage(src) {
 }
 
 async function start() {
-  const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, markImg] = await Promise.all([
+  const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { ShaderPass }, markImg] = await Promise.all([
     import('three'),
     import('three/addons/postprocessing/EffectComposer.js'),
     import('three/addons/postprocessing/RenderPass.js'),
     import('three/addons/postprocessing/UnrealBloomPass.js'),
     import('three/addons/postprocessing/OutputPass.js'),
+    import('three/addons/postprocessing/ShaderPass.js'),
     loadImage(new URL('hero-mark.png', import.meta.url).href),
   ]);
   if (motionQuery.matches) return;
@@ -83,7 +84,9 @@ async function start() {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(BLACK_HEX);
+  // Render on black; the brand background is added after tone mapping, which would
+  // otherwise darken #090D16 to near-black.
+  renderer.setClearColor(0x000000, 1);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
 
   const composer = new EffectComposer(renderer);
@@ -91,6 +94,12 @@ async function start() {
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.7, 0.5, 0.35);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  const bg = new THREE.Color().setHex(BLACK_HEX, THREE.NoColorSpace);
+  composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uBg: { value: new THREE.Vector3(bg.r, bg.g, bg.b) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform vec3 uBg; varying vec2 vUv; void main(){ gl_FragColor = vec4(min(texture2D(tDiffuse, vUv).rgb + uBg, 1.0), 1.0); }',
+  }));
   composer.setPixelRatio(PR);
 
   /* ---------- the mark, sampled from the real logo image ---------- */
