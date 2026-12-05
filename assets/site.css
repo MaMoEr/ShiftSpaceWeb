@@ -183,6 +183,11 @@ button:focus-visible {
 }
 .theme-dark .site-footer  { border-top-color: var(--paper-10); }
 .theme-light .site-footer { border-top-color: var(--ss-hairline); color: var(--ink-60); }
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
 /* Front page: compact footer so hero + footer fit one landscape screen */
 .site-footer--bare {
   border-top: 0;
