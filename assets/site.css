@@ -191,7 +191,7 @@ button:focus-visible {
 .site-footer__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  gap: 8px 12px;
 }
 /* Front page: compact footer so hero + footer fit one landscape screen */
 .site-footer--bare {
